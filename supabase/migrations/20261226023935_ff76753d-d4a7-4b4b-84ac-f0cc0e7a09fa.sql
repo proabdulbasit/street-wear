@@ -1,0 +1,20 @@
+-- lovable-cron-fallback-reviewed: delete expired anonymous visits even when no visitor or admin request occurs; request-driven cleanup alone leaves abandoned rows indefinitely; ten-minute reconciliation is required.
+CREATE TABLE public.visiteurs_en_ligne(visite_id uuid PRIMARY KEY,page text NOT NULL,reference text,panier_non_vide boolean NOT NULL,cree_le timestamptz NOT NULL DEFAULT now(),actualise_le timestamptz NOT NULL DEFAULT now(),fenetre_le timestamptz NOT NULL DEFAULT now(),signaux integer NOT NULL DEFAULT 1);
+GRANT SELECT ON public.visiteurs_en_ligne TO authenticated;
+GRANT ALL ON public.visiteurs_en_ligne TO service_role;
+ALTER TABLE public.visiteurs_en_ligne ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admin lit les visites actuelles" ON public.visiteurs_en_ligne FOR SELECT TO authenticated USING(interne.est_admin());
+CREATE INDEX visiteurs_en_ligne_actualise ON public.visiteurs_en_ligne(actualise_le);
+CREATE FUNCTION public.visite_signaler(p_visite uuid,p_page text,p_reference text,p_panier boolean) RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $f$ DECLARE v public.visiteurs_en_ligne%ROWTYPE;BEGIN
+IF p_visite IS NULL OR p_page NOT IN('accueil','catalogue','fiche','panier') OR p_panier IS NULL OR (p_page='fiche' AND COALESCE(p_reference,'') !~ '^[A-Z]{2,4}-[0-9]{1,6}$') THEN RETURN false;END IF;
+DELETE FROM public.visiteurs_en_ligne WHERE actualise_le<now()-interval '10 minutes';
+PERFORM pg_advisory_xact_lock(hashtextextended(p_visite::text,0));SELECT * INTO v FROM public.visiteurs_en_ligne WHERE visite_id=p_visite FOR UPDATE;
+IF FOUND AND v.fenetre_le>now()-interval '30 seconds' AND v.signaux>=12 THEN RETURN false;END IF;
+IF NOT FOUND AND (SELECT count(*) FROM public.visiteurs_en_ligne)>=5000 THEN RETURN false;END IF;
+INSERT INTO public.visiteurs_en_ligne(visite_id,page,reference,panier_non_vide) VALUES(p_visite,p_page,CASE WHEN p_page='fiche' THEN p_reference END,p_panier)
+ON CONFLICT(visite_id) DO UPDATE SET page=EXCLUDED.page,reference=EXCLUDED.reference,panier_non_vide=EXCLUDED.panier_non_vide,actualise_le=now(),signaux=CASE WHEN visiteurs_en_ligne.fenetre_le<=now()-interval '30 seconds' THEN 1 ELSE visiteurs_en_ligne.signaux+1 END,fenetre_le=CASE WHEN visiteurs_en_ligne.fenetre_le<=now()-interval '30 seconds' THEN now() ELSE visiteurs_en_ligne.fenetre_le END;RETURN true;END $f$;
+CREATE FUNCTION public.visiteurs_compter(p_admin uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $f$ BEGIN IF p_admin IS NULL OR NOT EXISTS(SELECT 1 FROM public.admins WHERE user_id=p_admin) THEN RAISE EXCEPTION 'Interdit' USING ERRCODE='42501';END IF;
+DELETE FROM public.visiteurs_en_ligne WHERE actualise_le<now()-interval '10 minutes';RETURN jsonb_build_object('total',(SELECT count(*) FROM public.visiteurs_en_ligne WHERE actualise_le>now()-interval '75 seconds'),'paniers',(SELECT count(*) FROM public.visiteurs_en_ligne WHERE actualise_le>now()-interval '75 seconds' AND panier_non_vide),'pages',COALESCE((SELECT jsonb_agg(jsonb_build_object('page',page,'reference',reference,'nom',nom,'nombre',nombre)) FROM(SELECT v.page,v.reference,p.nom,count(*) AS nombre FROM public.visiteurs_en_ligne v LEFT JOIN public.produits p ON p.reference=v.reference WHERE v.actualise_le>now()-interval '75 seconds' GROUP BY v.page,v.reference,p.nom ORDER BY v.page,p.nom)x),'[]'::jsonb));END $f$;
+REVOKE ALL ON FUNCTION public.visite_signaler(uuid,text,text,boolean) FROM PUBLIC,anon,authenticated;GRANT EXECUTE ON FUNCTION public.visite_signaler(uuid,text,text,boolean) TO service_role;
+REVOKE ALL ON FUNCTION public.visiteurs_compter(uuid) FROM PUBLIC,anon,authenticated;GRANT EXECUTE ON FUNCTION public.visiteurs_compter(uuid) TO service_role;
+SELECT cron.schedule('visiteurs-nettoyage','3-59/10 * * * *',$$DELETE FROM public.visiteurs_en_ligne WHERE actualise_le<now()-interval '10 minutes'$$);

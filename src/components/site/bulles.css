@@ -1,0 +1,745 @@
+/*
+ * Accueil et bulles flottantes : disposition, couches, durées et courbes validées sur la maquette.
+ * Tout est en CSS (plus un canvas pour la poussière). Les classes « vue », « actif », « boucle »
+ * et « leger » sont posées par src/components/site/bulles-moteur.ts et CarrouselPromos.tsx.
+ */
+.accueil,
+.promos,
+.bulle {
+  --coin: 22px;
+  --e: 0.7;
+  --accent-bulle: var(--accent);
+  --encre-bulle: #0c0c0d;
+  --gros: "Archivo Black", "Arial Black", "Inter Variable", system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Disposition de l'accueil ---------- */
+.accueil {
+  display: grid;
+  gap: 8px;
+  padding: 4px 10px calc(12px + env(safe-area-inset-bottom));
+  max-width: 1240px;
+  margin: auto;
+}
+.cats {
+  display: grid;
+  gap: 8px;
+}
+.cats .bulle {
+  aspect-ratio: auto;
+  height: 100%;
+}
+/* Mobile : une mosaïque remplit tout l'écran sous l'en-tête, panier vide ou non */
+@media (max-width: 799px) {
+  .accueil {
+    height: calc(100svh - var(--haut-site, 100px));
+    min-height: 500px;
+    grid-template-rows: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .accueil.une-zone {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .accueil .promos,
+  .accueil .piste {
+    min-height: 0;
+    height: 100%;
+  }
+  .accueil .promos .piste .bulle {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+  .cats {
+    min-height: 0;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+  .cats .bulle:first-child {
+    grid-row: span 2;
+  }
+  /* Deux bulles : côte à côte, même hauteur. Une seule : toute la largeur. */
+  .cats[data-n="2"] {
+    grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  }
+  .cats[data-n="1"] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .cats[data-n="2"] .bulle:first-child,
+  .cats[data-n="1"] .bulle:first-child {
+    grid-row: auto;
+  }
+  /* En haut du catalogue : la même bulle promo, au format 16/10 */
+  .promos.catalogue .piste .bulle {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* ---------- Promos : glissement au doigt + passage automatique ---------- */
+.promos {
+  position: relative;
+}
+.promos .piste {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--coin);
+  overscroll-behavior-x: contain;
+}
+.promos .piste::-webkit-scrollbar {
+  display: none;
+}
+.promos .piste .bulle {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  aspect-ratio: 4 / 3;
+}
+.promos .points {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  display: flex;
+  justify-content: center;
+  z-index: 3;
+}
+.promos .points button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.promos .points button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 9px;
+  background: #fff7;
+  transition: 0.35s var(--ease);
+}
+.promos .points [aria-current="true"]::before {
+  width: 22px;
+  background: var(--accent-bulle);
+}
+.promos .fleche {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  color: #fff;
+}
+.promos .fleche::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #ffffff1f;
+}
+.promos .fleche svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.promos .fleche.g {
+  left: 2px;
+}
+.promos .fleche.d {
+  right: 2px;
+}
+.promos .points button:focus-visible,
+.promos .fleche:focus-visible,
+.bulle:focus-visible {
+  outline: 3px solid var(--accent-bulle);
+  outline-offset: -3px;
+}
+
+/* ---------- La bulle ---------- */
+.bulle {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 9;
+  overflow: hidden;
+  border-radius: var(--coin);
+  background: #08080a;
+  color: #fff;
+  container-type: size;
+  isolation: isolate;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bulle:active .scene {
+  transform: scale(0.985);
+}
+.bulle .scene {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.3s var(--ease);
+}
+.bulle .scene > *,
+.bulle .plan {
+  position: absolute;
+  inset: 0;
+}
+.bulle .fond {
+  background:
+    radial-gradient(70% 55% at 50% 40%, var(--c1), transparent 75%),
+    linear-gradient(var(--c2) 0 62%, #050506);
+  transform-origin: 50% 60%;
+  animation: bulle-zoom 14s ease-in-out infinite alternate;
+}
+.bulle .sol {
+  top: 66% !important;
+  background:
+    radial-gradient(
+      60% 90% at 50% 0,
+      color-mix(in srgb, var(--c1) 55%, transparent),
+      transparent 75%
+    ),
+    linear-gradient(#0000, #000b);
+}
+.bulle .rayon {
+  background: conic-gradient(
+    from 156deg at 50% -12%,
+    transparent 0deg,
+    #ffffff24 24deg,
+    transparent 48deg
+  );
+  opacity: 0.75;
+  transform-origin: 50% -10%;
+  animation: bulle-rayon 11s ease-in-out infinite alternate;
+}
+.bulle .halo {
+  background: radial-gradient(closest-side, var(--halo), transparent);
+  inset: 14% 12% 26% !important;
+  opacity: 0.4;
+  animation: bulle-halo 6s ease-in-out infinite alternate;
+}
+.bulle canvas {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@keyframes bulle-zoom {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.15);
+  }
+}
+@keyframes bulle-rayon {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+@keyframes bulle-halo {
+  from {
+    opacity: 0.24;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 0.5;
+    transform: scale(1.08);
+  }
+}
+
+/* Un article = position > parallaxe > arrivée > flottement */
+.bulle .article {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--l);
+  z-index: var(--z);
+  translate: -50% -50%;
+}
+.bulle .article .para {
+  display: block;
+  transform: translate3d(
+    calc(var(--mx, 0) * var(--prof) * var(--e) * 1px),
+    calc((var(--my, 0) + var(--sy, 0)) * var(--prof) * var(--e) * 1px),
+    0
+  );
+}
+.bulle .article .arrive {
+  display: block;
+  opacity: 1;
+}
+.bulle .article .flotte {
+  display: block;
+}
+.bulle .article img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56cqh;
+  object-fit: contain;
+  rotate: var(--r);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.bulle .article .loin img {
+  filter: brightness(0.66) blur(calc(var(--e) * 1.2px));
+}
+.bulle .flotte,
+.bulle .ombre,
+.bulle .fond,
+.bulle .rayon,
+.bulle .halo,
+.bulle .voile,
+.bulle .lueur {
+  will-change: transform;
+}
+.bulle .flotte {
+  animation: bulle-flotte var(--d) var(--dec) ease-in-out infinite alternate;
+}
+.bulle .ombre {
+  position: absolute;
+  left: var(--x);
+  top: var(--sol);
+  width: calc(var(--l) * 0.86);
+  height: 5.5cqmin;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #000d, #0000);
+  animation: bulle-ombre var(--d) var(--dec) ease-in-out infinite alternate;
+}
+@keyframes bulle-flotte {
+  from {
+    transform: translateY(max(3px, 2.1cqmin)) rotate(-2deg);
+  }
+  to {
+    transform: translateY(min(-4px, -2.7cqmin)) rotate(2deg);
+  }
+}
+@keyframes bulle-ombre {
+  from {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(0.78);
+    opacity: 0.5;
+  }
+}
+@keyframes bulle-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lumière qui révèle la scène de gauche à droite, puis reflet régulier */
+.bulle .voile {
+  inset: 0 -60% !important;
+  background: linear-gradient(90deg, #050506e0 0, #050506e0 62%, transparent 82%);
+  transform: scaleX(-1);
+}
+.bulle .lueur {
+  background: linear-gradient(100deg, transparent 38%, #ffffff21 50%, transparent 62%);
+  transform: translateX(-100%);
+}
+@keyframes bulle-revele {
+  to {
+    transform: scaleX(-1) translateX(-105%);
+  }
+}
+@keyframes bulle-lueur {
+  0% {
+    transform: translateX(-100%);
+  }
+  45%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+.bulle .bas {
+  top: 52% !important;
+  background: linear-gradient(transparent, #000000c9);
+}
+
+/* Bulle avec une vraie photo : le fond bouge peu, l'article flotte devant.
+   Le cadre se calcule à partir du point touché dans le panel (--cx, --cy), du zoom et du format de la photo. */
+.bulle .photo.arrive {
+  opacity: 1;
+}
+.bulle .cadre {
+  --hb: max(136.7cqw, min(169.6cqw, 93.7cqh));
+  --w: calc(max(108cqw, var(--hb) * var(--ratio)) * var(--zoom));
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: var(--ratio);
+  left: calc(50cqw - var(--w) * var(--cx));
+  top: calc(73cqh - var(--hb) * 0.2062 - var(--w) / var(--ratio) * var(--cy));
+  transform: translate3d(calc(var(--mx, 0) * -4px), calc((var(--my, 0) + var(--sy, 0)) * 4px), 0);
+}
+.bulle .cadre i {
+  position: absolute;
+  inset: 0;
+  background: var(--img) center / 100% 100%;
+  will-change: transform;
+}
+.bulle .cadre .arriere {
+  mask-image: linear-gradient(transparent 1%, #000 16%, #000 80%, transparent 96%);
+  animation: bulle-recul 14s ease-in-out infinite alternate;
+  transform-origin: calc(var(--cx) * 100%) calc(var(--cy) * 100% + 2%);
+}
+.bulle .cadre .avant {
+  mask-image: radial-gradient(
+    ellipse calc(49.7% / var(--zoom)) calc(28% / var(--zoom)) at calc(var(--cx) * 100%)
+      calc(var(--cy) * 100%),
+    #000 84%,
+    transparent
+  );
+  transform-origin: calc(var(--cx) * 100%) calc(var(--cy) * 100% + 9%);
+  animation: bulle-paire 6.2s ease-in-out infinite alternate;
+}
+@keyframes bulle-recul {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+@keyframes bulle-paire {
+  from {
+    transform: translateY(1.1%) rotate(-0.7deg) scale(1.015);
+  }
+  to {
+    transform: translateY(-1.3%) rotate(0.8deg) scale(1.035);
+  }
+}
+.bulle.avecphoto .fond {
+  background: #050506;
+}
+.bulle.avecphoto .sol {
+  display: none;
+}
+.bulle.avecphoto .bas {
+  top: 66% !important;
+}
+.bulle.avecphoto .halo {
+  inset: -8% !important;
+  background:
+    radial-gradient(90% 60% at 0 0, color-mix(in srgb, var(--halo) 60%, transparent), transparent),
+    radial-gradient(
+      80% 50% at 100% 100%,
+      color-mix(in srgb, var(--halo) 55%, transparent),
+      transparent
+    );
+}
+/* Anciens navigateurs sans mélange de couleurs : même lumière, un peu plus franche. */
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .bulle .sol {
+    background:
+      radial-gradient(60% 90% at 50% 0, var(--c1), transparent 75%), linear-gradient(#0000, #000b);
+    opacity: 0.6;
+  }
+  .bulle.avecphoto .halo {
+    background:
+      radial-gradient(90% 60% at 0 0, var(--halo), transparent),
+      radial-gradient(80% 50% at 100% 100%, var(--halo), transparent);
+    opacity: 0.25;
+  }
+}
+.bulle .titre {
+  z-index: 5;
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 2px 7.5cqh;
+  pointer-events: none;
+}
+/* Les deux derniers termes gardent un mot très long dans la bulle et un titre long sur deux lignes ;
+   ils ne changent rien aux titres de la maquette. */
+.bulle .titre strong {
+  display: block;
+  font: 900
+    min(10.8cqw, 19cqh, calc(92cqw / (var(--long, 1) * 0.72)), calc(210cqw / var(--total, 1))) / 1
+    var(--gros);
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+.bulle .titre .mot {
+  display: inline-block;
+  white-space: nowrap;
+}
+.bulle .titre .l {
+  display: inline-block;
+  opacity: 1;
+}
+.bulle .titre .fluo {
+  color: var(--halo);
+}
+.bulle .titre em {
+  display: block;
+  margin-top: max(3px, 1.4cqh);
+  font:
+    600 clamp(12px, 3.9cqh, 17px) / 1.3 "Inter Variable",
+    system-ui,
+    sans-serif;
+  color: #e8e8e1;
+  opacity: 1;
+}
+.promos .bulle .titre {
+  padding-bottom: 10.5cqh;
+}
+.cats .bulle .titre strong {
+  font-size: min(
+    12.6cqw,
+    19cqh,
+    calc(92cqw / (var(--long, 1) * 0.72)),
+    calc(210cqw / var(--total, 1))
+  );
+}
+@keyframes bulle-lettre {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.bulle .prix {
+  position: absolute;
+  right: 5cqw;
+  top: 5.5cqh;
+  padding: 0.32em 0.5em 0.32em 0.82em;
+  border-radius: 0.32em 0.48em 0.48em 0.32em;
+  background: var(--accent-bulle);
+  color: var(--encre-bulle);
+  font: 900 min(5.8cqw, 30px) / 1 var(--gros);
+  letter-spacing: -0.04em;
+  rotate: 5deg;
+  opacity: 1;
+  /* Le trou de l'étiquette : on voit la bulle à travers. */
+  mask: radial-gradient(circle at 0.42em 50%, #0000 0.105em, #000 0.13em);
+}
+
+/* Tout démarre quand la bulle arrive à l'écran, une seule fois */
+.bulle.vue .voile {
+  animation: bulle-revele 2.2s 0.3s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+.bulle.vue .arrive {
+  animation: bulle-arrive 1.1s calc(0.5s + var(--n) * 0.18s) var(--ease) both;
+}
+.bulle.vue .lueur {
+  animation: bulle-lueur 8s 3.5s ease-in-out infinite;
+}
+.bulle.vue .l {
+  animation: bulle-lettre 0.7s calc(1.7s + var(--i) * 45ms) var(--ease) both;
+}
+.bulle.vue .titre em,
+.bulle.vue .prix {
+  animation: bulle-arrive 0.7s 2.5s var(--ease) both;
+}
+/* Promos : les infos arrivent, restent, repartent vers le haut, puis reviennent (cycle de 7 s) */
+@keyframes bulle-boucle {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(0.55em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  9%,
+  68% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.7, 0.3);
+  }
+  77%,
+  100% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(-0.55em);
+  }
+}
+.promos .bulle.vue .l,
+.promos .bulle.vue .titre em,
+.promos .bulle.vue .prix {
+  animation: none;
+}
+.promos .bulle.boucle .l {
+  animation: bulle-boucle 7s calc(var(--depart) + var(--i) * 32ms) linear both;
+}
+.promos .bulle.boucle .titre em {
+  animation: bulle-boucle 7s calc(var(--depart) + 0.75s) linear both;
+}
+.promos .bulle.boucle .prix {
+  animation: bulle-boucle 7s calc(var(--depart) + 1.1s) linear both;
+}
+/* Catégories : le titre part et revient toutes les 9 s, une bulle après l'autre (3 s de décalage) */
+@keyframes bulle-releve {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.7, 0.3);
+  }
+  7% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(-0.55em);
+    animation-timing-function: step-end;
+  }
+  14% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(0.55em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  22%,
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.cats .bulle {
+  --tour: 4.5s;
+}
+.cats .bulle:nth-child(2) {
+  --tour: 7.5s;
+}
+.cats .bulle:nth-child(3) {
+  --tour: 10.5s;
+}
+.cats .bulle.vue .l {
+  animation:
+    bulle-lettre 0.7s calc(1.7s + var(--i) * 45ms) var(--ease) both,
+    bulle-releve 9s calc(var(--tour) + var(--i) * 32ms) linear;
+}
+/* Hors écran : tout s'arrête */
+.bulle:not(.actif) * {
+  animation-play-state: paused !important;
+}
+
+@media (min-width: 800px) {
+  .accueil,
+  .promos,
+  .bulle {
+    --coin: 28px;
+    --e: 1;
+    --h: clamp(270px, calc((100vh - 206px) / 2), 460px);
+  }
+  .accueil {
+    padding: 8px 24px 24px;
+    gap: 18px;
+  }
+  .cats {
+    gap: 18px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cats[data-n="2"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .cats[data-n="1"] {
+    grid-template-columns: 1fr;
+  }
+  .promos .piste .bulle,
+  .accueil .cats .bulle {
+    aspect-ratio: auto;
+    height: var(--h);
+  }
+  .promos.catalogue .piste .bulle {
+    height: clamp(240px, 36vh, 340px);
+  }
+  .cats .bulle .titre strong {
+    font-size: min(
+      10.8cqw,
+      19cqh,
+      calc(92cqw / (var(--long, 1) * 0.72)),
+      calc(210cqw / var(--total, 1))
+    );
+  }
+  .promos .points {
+    bottom: 4px;
+  }
+  .promos .fleche {
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+  }
+  .promos .fleche::before {
+    inset: 0;
+  }
+  .promos .fleche:hover::before {
+    background: #ffffff3d;
+  }
+  .promos .fleche svg {
+    width: 22px;
+    height: 22px;
+  }
+  .promos .fleche.g {
+    left: 16px;
+  }
+  .promos .fleche.d {
+    right: 16px;
+  }
+}
+/* Mode allégé automatique : les articles flottent et les titres bougent encore, le reste se calme */
+.leger .bulle canvas,
+.leger .bulle .lueur {
+  display: none;
+}
+.leger .bulle .rayon,
+.leger .bulle .halo,
+.leger .bulle .fond,
+.leger .bulle .arriere {
+  animation: none;
+}
+.leger .bulle .article .loin img {
+  filter: brightness(0.66);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulle * {
+    animation: none !important;
+  }
+  .bulle .voile,
+  .bulle .lueur,
+  .bulle canvas {
+    display: none;
+  }
+  .bulle .arrive,
+  .bulle .titre .l,
+  .bulle .titre em,
+  .bulle .prix {
+    opacity: 1 !important;
+  }
+}
+
+/* Aperçu uniquement : aucun changement des animations des bulles client. */
+.bulle[data-edition="pause"] *{animation:none!important;will-change:auto!important}.bulle[data-edition="pause"] .arrive,.bulle[data-edition="pause"] .l,.bulle[data-edition="pause"] .titre em,.bulle[data-edition="pause"] .prix{opacity:1!important}.bulle[data-edition="pause"] .voile,.bulle[data-edition="pause"] .lueur{display:none}.bulle .objet-supprimer{position:absolute;right:0;top:0;z-index:10;background:var(--destructive);color:var(--card);border-radius:50%;width:44px;height:44px;font-size:24px}
+
+.bulle[data-edition]:active .scene{transform:none}
+
+/* Sans animation effective, les informations sont visibles, jamais derrière le voile. */
+.bulle .voile{opacity:0}.bulle.vue .voile{opacity:1}
+.bulle[data-secours="true"] .arrive,.bulle[data-secours="true"] .l,.bulle[data-secours="true"] .prix,.bulle[data-secours="true"] .titre em{opacity:1!important;animation:none!important;filter:none!important;transform:none!important}
+.bulle[data-secours="true"] .voile{display:none!important}
+
+.infos-bulle{position:absolute;inset:0;z-index:5;pointer-events:none}.bulle[data-texte-phase="cache"] .infos-bulle,.bulle[data-texte-phase="pause"] .infos-bulle{visibility:hidden!important}
+
+.bulle:not(.actif) .para,.bulle:not(.actif) .fond,.bulle:not(.actif) .rayon,.bulle:not(.actif) .halo,.bulle:not(.actif) .voile,.bulle:not(.actif) .lueur{will-change:auto}

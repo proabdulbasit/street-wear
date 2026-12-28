@@ -1,0 +1,20 @@
+.pn .ap-liste {
+  --ap-carte: var(--card);    /* fond blanc des cartes du panier */
+  --ap-photo: var(--background);    /* fond clair derrière les photos */
+  --ap-trait: var(--pn-trait);    /* trait fin gris clair */
+  --ap-discret: var(--muted-foreground);  /* texte gris */
+  list-style: none; margin: 0; padding: 3px 6px 3px 12px; border-radius: 18px; background: var(--ap-carte);
+}
+.ap-ligne { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.ap-ligne + .ap-ligne { border-top: 1px solid var(--ap-trait); }
+.ap-photo { flex: none; width: 46px; height: 46px; border-radius: 11px; object-fit: cover; background: var(--ap-photo); }
+.ap-texte { flex: 1; min-width: 0; }
+.ap-texte strong { display: block; font-size: 15px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.ap-texte span { display: block; font-size: 13px; line-height: 1.3; color: var(--ap-discret); }
+.ap-prix { flex: none; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.ap-croix {
+  appearance: none; border: 0; background: none; padding: 0; flex: none; width: 40px; height: 44px; margin-left: -10px;
+  display: grid; place-items: center; color: var(--ap-discret); cursor: pointer;
+}
+.ap-croix svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.ap-ligne.out .ap-photo{opacity:.4}

@@ -1,0 +1,16 @@
+ALTER TABLE public.apparence ADD COLUMN description_nl text NOT NULL DEFAULT '', ADD COLUMN description_en text NOT NULL DEFAULT '';
+ALTER TABLE public.produits ADD COLUMN conseil_pointure_nl text NOT NULL DEFAULT '', ADD COLUMN conseil_pointure_en text NOT NULL DEFAULT '';
+CREATE FUNCTION interne.traductions_apparence_verifier() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF char_length(NEW.description_nl)>160 OR char_length(NEW.description_en)>160 OR (btrim(COALESCE(NEW.description,''))='' AND (btrim(NEW.description_nl)<>'' OR btrim(NEW.description_en)<>'')) THEN RAISE EXCEPTION 'Description française requise, 160 caractères maximum par langue'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER traductions_apparence_verifier BEFORE INSERT OR UPDATE ON public.apparence FOR EACH ROW EXECUTE FUNCTION interne.traductions_apparence_verifier();
+CREATE FUNCTION interne.traductions_produit_verifier() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF char_length(NEW.conseil_pointure_nl)>120 OR char_length(NEW.conseil_pointure_en)>120 OR (btrim(COALESCE(NEW.conseil_pointure,''))='' AND (btrim(NEW.conseil_pointure_nl)<>'' OR btrim(NEW.conseil_pointure_en)<>'')) THEN RAISE EXCEPTION 'Conseil français requis, 120 caractères maximum par langue'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER traductions_produit_verifier BEFORE INSERT OR UPDATE ON public.produits FOR EACH ROW EXECUTE FUNCTION interne.traductions_produit_verifier();
+DO $$ DECLARE d text; n text; BEGIN
+ SELECT pg_get_functiondef('public.accueil_enregistrer(uuid,jsonb,jsonb,uuid[])'::regprocedure) INTO d;
+ n:=replace(d,'titre=EXCLUDED.titre,sous_titre=EXCLUDED.sous_titre,','titre=EXCLUDED.titre,titre_nl=EXCLUDED.titre_nl,titre_en=EXCLUDED.titre_en,sous_titre=EXCLUDED.sous_titre,sous_titre_nl=EXCLUDED.sous_titre_nl,sous_titre_en=EXCLUDED.sous_titre_en,'); IF n=d THEN RAISE EXCEPTION 'Repère accueil absent'; END IF; EXECUTE n;
+ SELECT pg_get_functiondef('public.reglages_enregistrer(jsonb)'::regprocedure) INTO d;
+ n:=replace(d,'''description'',''logo''','''description'',''description_nl'',''description_en'',''logo'''); IF n=d THEN RAISE EXCEPTION 'Repère réglages absent'; END IF; EXECUTE n;
+ SELECT pg_get_functiondef('public.produit_enregistrer(uuid,uuid,jsonb,jsonb,jsonb,boolean)'::regprocedure) INTO d;
+ n:=replace(d,'conseil_pointure = v_conseil, visible = false','conseil_pointure = v_conseil, conseil_pointure_nl = CASE WHEN p_champs ? ''conseil_pointure_nl'' THEN COALESCE(p_champs->>''conseil_pointure_nl'','''') ELSE p.conseil_pointure_nl END, conseil_pointure_en = CASE WHEN p_champs ? ''conseil_pointure_en'' THEN COALESCE(p_champs->>''conseil_pointure_en'','''') ELSE p.conseil_pointure_en END, visible = false'); IF n=d THEN RAISE EXCEPTION 'Repère produit modification absent'; END IF; d:=n;
+ n:=replace(d,'prix_centimes, conseil_pointure, visible, ordre, tailles)','prix_centimes, conseil_pointure, conseil_pointure_nl, conseil_pointure_en, visible, ordre, tailles)'); IF n=d THEN RAISE EXCEPTION 'Repère produit création absent'; END IF; d:=n;
+ n:=replace(d,'v_prix, v_conseil, false,','v_prix, v_conseil, COALESCE(p_champs->>''conseil_pointure_nl'',''''), COALESCE(p_champs->>''conseil_pointure_en'',''''), false,'); IF n=d THEN RAISE EXCEPTION 'Repère produit valeurs absent'; END IF; EXECUTE n;
+END $$;

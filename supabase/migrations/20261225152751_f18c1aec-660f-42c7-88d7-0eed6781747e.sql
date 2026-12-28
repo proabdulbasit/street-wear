@@ -1,0 +1,1 @@
+ALTER TABLE public.apparence ALTER COLUMN logo SET DEFAULT '/images/logo-site-net.svg?v=3';

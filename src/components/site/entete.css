@@ -1,0 +1,84 @@
+/* En-tête du site client : les trois langues toujours visibles et le nom qui se réduit. */
+.langues {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.langues button {
+  position: relative;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font: 600 13.5px/20px var(--font-sans);
+  text-align: center;
+}
+.langues button[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.langues button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 9px;
+  height: 3px;
+  background: var(--accent);
+}
+.langues button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+@media (min-width: 400px) {
+  .langues button {
+    width: 34px;
+  }
+}
+
+/* Hauteur de l'en-tête : 64 px sur téléphone, 80 px sur ordinateur. */
+:root {
+  --entete: 64px;
+}
+.haut-site {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-haut);
+  width: 100%;
+}
+.haut-site > header {
+  position: relative;
+  top: auto;
+}
+/* Logo : 52 px de haut (64 px sur ordinateur), réduit en proportion si la place manque, jamais coupé. */
+.entete-place {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  container-type: inline-size;
+}
+.entete-place > a {
+  flex: none;
+  max-width: 100%;
+}
+/* Taille fixe en pixels CSS, proportions du SVG conservées, sans mise à l'échelle par transform. */
+.entete-logo {
+  --haut: 52px;
+  display: block;
+  flex: none;
+  height: var(--haut);
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+}
+@media (min-width: 800px) {
+  :root {
+    --entete: 80px;
+  }
+  .entete-logo {
+    --haut: 64px;
+  }
+}

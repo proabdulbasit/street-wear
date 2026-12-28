@@ -1,0 +1,1 @@
+CREATE POLICY compteur_commandes_ferme ON public.compteur_commandes FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

@@ -1,0 +1,22 @@
+CREATE TABLE public.marques(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),nom text NOT NULL CHECK(char_length(nom) BETWEEN 1 AND 60),cree_le timestamptz NOT NULL DEFAULT now(),modifie_le timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.marques TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON public.marques TO authenticated; GRANT ALL ON public.marques TO service_role;
+ALTER TABLE public.marques ENABLE ROW LEVEL SECURITY;
+CREATE POLICY marques_lire ON public.marques FOR SELECT TO anon,authenticated USING(true);
+CREATE POLICY marques_ajouter ON public.marques FOR INSERT TO authenticated WITH CHECK(interne.est_admin());
+CREATE POLICY marques_modifier ON public.marques FOR UPDATE TO authenticated USING(interne.est_admin()) WITH CHECK(interne.est_admin());
+CREATE POLICY marques_supprimer ON public.marques FOR DELETE TO authenticated USING(interne.est_admin());
+CREATE UNIQUE INDEX marques_nom_unique ON public.marques(lower(nom));
+CREATE FUNCTION interne.marque_nettoyer() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $f$ BEGIN NEW.nom:=regexp_replace(btrim(NEW.nom),'[[:space:]]+',' ','g'); NEW.modifie_le:=now(); RETURN NEW; END $f$;
+CREATE TRIGGER marques_nettoyer BEFORE INSERT OR UPDATE ON public.marques FOR EACH ROW EXECUTE FUNCTION interne.marque_nettoyer();
+ALTER TABLE public.produits ADD COLUMN marque_id uuid REFERENCES public.marques(id) ON DELETE RESTRICT;
+CREATE INDEX produits_marque ON public.produits(marque_id);
+DO $m$ DECLARE d text;v text; BEGIN
+ SELECT pg_get_viewdef('public.produits_admin'::regclass,true) INTO v; EXECUTE 'CREATE OR REPLACE VIEW public.produits_admin WITH (security_invoker=true) AS SELECT a.*,p.marque_id FROM ('||rtrim(v,'; ' )||') a JOIN public.produits p ON p.id=a.id';
+ SELECT pg_get_functiondef('public.produit_enregistrer(uuid,uuid,jsonb,jsonb,jsonb,boolean)'::regprocedure) INTO d;
+ v:=regexp_replace(d,'RETURN\s+QUERY\s+SELECT\s+''ok''::text,\s*v_id,','IF p_champs ? ''marque_id'' THEN UPDATE public.produits SET marque_id=NULLIF(p_champs->>''marque_id'','''')::uuid WHERE public.produits.id=v_id; END IF; RETURN QUERY SELECT ''ok''::text, v_id,','g');
+ IF v=d THEN RAISE EXCEPTION 'Enregistrement inattendu'; END IF; EXECUTE v;
+ END $m$;
+CREATE FUNCTION interne.produit_marque_verifier() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $f$ BEGIN IF TG_OP='INSERT' OR NEW.marque_id IS DISTINCT FROM OLD.marque_id OR NEW.categorie_id IS DISTINCT FROM OLD.categorie_id THEN IF EXISTS(SELECT 1 FROM public.produits p JOIN public.categories c ON c.id=p.categorie_id WHERE p.id=NEW.id AND c.type_taille='pointures' AND p.marque_id IS NULL) THEN RAISE EXCEPTION 'Choisis une marque pour les chaussures'; END IF; END IF; RETURN NULL; END $f$;
+CREATE CONSTRAINT TRIGGER produit_marque_requise AFTER INSERT OR UPDATE ON public.produits DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION interne.produit_marque_verifier();
+CREATE FUNCTION public.produits_marque(p_ids uuid[],p_marque uuid) RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $f$ DECLARE n integer; BEGIN IF NOT interne.est_admin() THEN RAISE EXCEPTION 'Interdit' USING ERRCODE='42501'; END IF; IF cardinality(p_ids) NOT BETWEEN 1 AND 200 OR p_marque IS NULL OR NOT EXISTS(SELECT 1 FROM public.marques WHERE id=p_marque) THEN RAISE EXCEPTION 'Marque ou produits invalides'; END IF; UPDATE public.produits SET marque_id=p_marque WHERE id=ANY(p_ids); GET DIAGNOSTICS n=ROW_COUNT; RETURN n; END $f$;
+REVOKE ALL ON FUNCTION public.produits_marque(uuid[],uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.produits_marque(uuid[],uuid) TO authenticated;

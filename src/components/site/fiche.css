@@ -1,0 +1,349 @@
+/*
+ * Fiche produit flottante : disposition, tailles et arrondis de la maquette validée.
+ * Les couleurs viennent des variables du site ; la pastille de prix du bouton suit la couleur d'accent.
+ */
+.fp {
+  --fp-trait: color-mix(in oklab, var(--primary) 16%, var(--background));
+  --fp-eteint: color-mix(in oklab, var(--primary) 48%, var(--background));
+  position: fixed;
+  z-index: var(--z-panneau);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 430px;
+  height: 94dvh;
+  max-height: 860px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1.4;
+  container-type: size;
+  outline: none;
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 0.25);
+}
+/* Ordinateur : fenêtre centrée, même design. */
+@media (min-width: 768px) {
+  .fp {
+    top: 0;
+    margin-block: auto;
+    height: min(860px, 88dvh);
+    border-radius: 28px;
+  }
+}
+.fp button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fp :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.fp-poignee {
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--primary) 22%, var(--background));
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .fp-poignee {
+    display: none;
+  }
+}
+.fp-x {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  z-index: 7;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.07);
+}
+.fp-x svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+
+/* Photo : elle prend la place qui reste et passe derrière le haut du panneau. */
+.fp-photos {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  margin-bottom: -30px;
+}
+.fp-piste {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.fp-piste::-webkit-scrollbar {
+  display: none;
+}
+.fp-vue {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  cursor: default;
+  padding: 0;
+}
+.fp-vue img { user-select: none; -webkit-user-drag: none; }
+@media (prefers-reduced-motion: reduce) { .fp-piste { scroll-behavior: auto; } }
+.fp-sans-photo {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding-bottom: 30px;
+  color: var(--border);
+}
+.fp-minis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  bottom: 40px;
+  display: flex;
+  gap: 12px;
+  padding: 4px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fp-minis::-webkit-scrollbar { display: none; }
+.fp-mini:first-child { margin-left: auto; }
+.fp-mini:last-child { margin-right: auto; }
+.fp-mini {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--card);
+  cursor: pointer;
+  box-shadow: 0 0 0 1.5px var(--border);
+  transition: box-shadow 0.15s;
+}
+.fp-mini img { width: 100%; height: 100%; object-fit: cover; }
+.fp-mini[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.fp-mini:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+/* Panneau crème aux coins de 30 px, qui recouvre le bas de la photo. */
+.fp-pan {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 74cqh;
+  border-radius: 30px 30px 0 0;
+  padding: 24px 14px 0;
+  background: var(--background);
+}
+/* Beaucoup de tailles : seul le panneau défile, le bouton reste visible. */
+.fp-defile {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.fp-defile::-webkit-scrollbar {
+  display: none;
+}
+.fp-nom.titre-produit {
+  margin: 0;
+  padding: 0 4px;
+  min-width: 0;
+  max-width: 100%;
+  font: clamp(22px, 7.4cqw, 31px) / 1.2 var(--font-display);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  display: block;
+  overflow: visible;
+}
+.fp-ref {
+  padding: 6px 4px 14px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.fp-tailles {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 26px;
+  transition: box-shadow 0.3s;
+}
+.fp-tailles.rappel {
+  box-shadow: 0 0 0 4px var(--accent);
+}
+.fp-tailles button {
+  min-height: 48px;
+  min-width: 0;
+  border-radius: 26px;
+  background: var(--card);
+  font-weight: 700;
+  font-size: 17px;
+}
+.fp-tailles button:disabled {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--fp-trait);
+  color: var(--fp-eteint);
+  font-weight: 500;
+  text-decoration: line-through;
+  cursor: default;
+}
+.fp-tailles button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.fp-attente {
+  height: 48px;
+  border-radius: 26px;
+  background: var(--card);
+  opacity: 0.6;
+}
+.fp-bas {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 14px 0 calc(16px + env(safe-area-inset-bottom));
+}
+.fp-q {
+  display: flex;
+  align-items: center;
+  flex: none;
+  background: var(--card);
+  border-radius: 34px;
+}
+.fp-q button {
+  width: 40px;
+  height: 64px;
+  font-size: 21px;
+  font-weight: 600;
+}
+.fp-q button:disabled {
+  color: color-mix(in oklab, var(--primary) 30%, var(--background));
+  cursor: default;
+}
+.fp-q output {
+  min-width: 16px;
+  text-align: center;
+  font-weight: 700;
+}
+.fp-cta {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  border-radius: 34px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 7px 7px 22px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  transition: transform 0.15s;
+}
+.fp-cta:not(:disabled):active {
+  transform: scale(0.98);
+}
+.fp-cta:disabled {
+  cursor: default;
+}
+.fp-cta.vendu {
+  background: var(--muted-foreground);
+}
+.fp-cta > span {
+  min-width: 0;
+}
+.fp-cta small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--primary-foreground) 78%, var(--primary));
+}
+.fp-cta i {
+  flex: none;
+  font: 18px/1 var(--font-display);
+  font-style: normal;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: 28px;
+  padding: 16px;
+  white-space: nowrap;
+}
+.fp-bas.court .fp-cta {
+  padding-left: 18px;
+  font-size: 15px;
+}
+@container (max-height: 620px) {
+  .fp-tailles button,
+  .fp-attente {
+    min-height: 44px;
+    height: auto;
+  }
+  .fp-tailles {
+    gap: 6px;
+  }
+  .fp-pan {
+    padding-top: 16px;
+  }
+  .fp-ref {
+    padding-bottom: 8px;
+  }
+  .fp-bas {
+    padding-block: 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .fp-vue.entiere img {
+    inset: 30px 12px 40px;
+    height: calc(100% - 70px);
+  }
+}
+.fp-absent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px 24px;
+  background: var(--background);
+  text-align: center;
+}

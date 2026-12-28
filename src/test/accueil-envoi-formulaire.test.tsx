@@ -1,0 +1,28 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { changementsAccueil } from "@/lib/accueil-editeur";
+import { EditeurAccueil } from "@/components/admin/EditeurAccueil";
+const m=vi.hoisted(()=>({envoyer:vi.fn()}));
+vi.mock("@/lib/photos-envoi",()=>({envoyerPhotoProduit:m.envoyer,estTransparente:async()=>false}));
+vi.mock("@/components/site/bulles-moteur",()=>({inscrireBulle:()=>()=>{}}));
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it("Réessayer conserve le fichier et sa bulle malgré un changement de sélection",async()=>{
+ vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){}disconnect(){}});
+ const creer=(id:string,titre:string)=>({id,type:"promo" as const,pack_id:null,categorie_id:null,titre,titre_nl:"",titre_en:"",sous_titre:"",sous_titre_nl:"",sous_titre_en:"",prix_centimes:null,couleur:"noir",type_photo:"sans_fond" as const,lien:"",actif:true,ordre:1,photos:[]});
+ const donnees={bulles:[creer("00000000-0000-4000-8000-000000000001","Première"),creer("00000000-0000-4000-8000-000000000002","Deuxième")],packs:[],categories:[],produits:[]};
+ const sauver=vi.fn(async(_d:ReturnType<typeof changementsAccueil>)=>donnees);
+ m.envoyer.mockRejectedValueOnce(new Error("Connexion coupée")).mockResolvedValueOnce({chemin:"a".repeat(32)+"n",largeur:1600,largeurCopie:480,hauteurCopie:640});
+ const {container}=render(<EditeurAccueil donnees={donnees} onEnregistrer={sauver} onQuitter={()=>{}}/>);
+ const input=container.querySelector('input[type="file"]');if(!input)throw new Error("Champ photo absent");
+ const fichier=new File(["photo"],"photo.jpg",{type:"image/jpeg"});
+ await act(async()=>fireEvent.change(input,{target:{files:[fichier]}}));
+ await screen.findByRole("button",{name:"Réessayer"});
+ fireEvent.click(screen.getByRole("button",{name:"Deuxième"}));
+ await act(async()=>fireEvent.click(screen.getByRole("button",{name:"Réessayer"})));
+ await waitFor(()=>expect(m.envoyer).toHaveBeenCalledTimes(2));
+ expect(m.envoyer.mock.calls[1]?.[0]).toBe(fichier);
+ await act(async()=>fireEvent.click(screen.getByRole("button",{name:"Terminé"})));
+ expect(sauver).toHaveBeenCalledOnce();
+ expect(sauver.mock.calls[0]?.[0].bulles[0]?.id).toBe(donnees.bulles[0]?.id);
+ expect(sauver.mock.calls[0]?.[0].bulles).toHaveLength(1);
+});

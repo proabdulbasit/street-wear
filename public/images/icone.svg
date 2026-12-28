@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="345 2 390 390" role="img" aria-label="Logo arbitre au bandana">
+  <title>Logo arbitre au bandana</title>
+  <defs>
+    <g id="bras">
+      <path d="M326 352 262 376 196 462 282 520 322 470Z"/>
+      <path d="M186 474 108 606 120 640 345 760 362 700 225 598 272 532Z"/>
+    </g>
+    <g id="bras-blanc">
+      <path d="M314 364 268 383 214 464 226 472 277 396 314 380ZM314 393 285 406 238 480 249 487 295 418 313 409ZM312 423 303 429 260 495 270 501 311 446Z"/>
+      <path d="M194 498 240 528 194 594 204 614 332 704 316 712 166 622 136 602Z"/>
+    </g>
+    <path id="main" d="M338 698 384 686 414 710 406 742 374 768 334 754Z"/>
+    <!-- tete de face -->
+    <g id="tete">
+      <path d="M430 111 420 90 431 88 423 66 441 70 443 46 462 57 478 34 492 50 516 30 526 49 550 38 553 58 576 56 569 76 583 86 570 111 500 103Z"/>
+      <path d="M425 119 500 111 575 119 577 153 500 145 423 153Z"/>
+      <path d="M429 161 500 153 571 161 570 220 557 266 538 286 542 326 500 378 458 326 462 286 443 266 430 220Z"/>
+      <path d="M433 186 416 182 409 200 416 230 435 238ZM567 186 584 182 591 200 584 230 565 238Z"/>
+      <path d="M586 122 603 114 613 130 605 148 587 151Z"/>
+      <path d="M622 121 668 104 718 116 699 128 709 146 664 136 623 141Z"/>
+      <path d="M615 152 652 174 674 217 653 212 643 227 628 190 604 160Z"/>
+    </g>
+    <g id="noir">
+      <use href="#tete" xlink:href="#tete"/>
+      <path d="M440 318H560L660 345 668 500 640 640 632 830H368L360 640 332 500 340 345Z"/>
+      <use href="#bras" xlink:href="#bras"/>
+      <use href="#bras" xlink:href="#bras" transform="matrix(-1 0 0 1 1000 0)"/>
+    </g>
+  </defs>
+  <rect x="345" y="2" width="390" height="390" fill="#111"/><use href="#noir" xlink:href="#noir" fill="#fff" stroke="#fff" stroke-width="30" stroke-linejoin="round"/>
+  <use href="#noir" xlink:href="#noir" fill="#111"/>
+  <g>
+    <g fill="#fff">
+      <!-- reflets des cheveux -->
+      <path d="M444 96 450 74 460 92ZM474 88 484 60 494 85ZM508 85 520 58 526 87ZM542 91 555 70 557 95Z"/>
+      <!-- visage, oreilles, cou -->
+      <path d="M439 171 500 164 561 171 560 218 548 260 522 288H478L452 260 440 218Z"/>
+      <path d="M417 193 426 196 428 224 421 222ZM583 193 574 196 572 224 579 222Z"/>
+      <path d="M471 306 484 312V346L468 326Z"/>
+    </g>
+    <!-- trait bleu -->
+    <path d="M424.500 131 500 123 575.500 131 576.200 142 500 134 423.800 142Z" fill="#07A9D7"/>
+    <path d="M623 127 668 113 694 119 684 124 668 121 623 135ZM616 160 646 180 660 206 651 205 638 186 610 164Z" fill="#07A9D7"/>
+    <!-- traits du visage -->
+    <g fill="#111">
+      <path d="M449 187 488 194V203L452 197ZM551 187 512 194V203L548 197Z"/>
+      <path d="M455 205 488 208 481 220H462ZM545 205 512 208 519 220H538Z"/>
+      <path d="M502 204 509 206 515 238 502 246 487 240 502 237Z"/>
+      <path d="M461 209.500 467 210 467 216H464ZM478 211 484 211.500 480 216H477ZM539 209.500 533 210 533 216H536ZM522 211 516 211.500 520 216H523Z" fill="#fff"/>
+      <path d="M476 259 500 256 524 259 512 266H488ZM490 273H510L505 278H495Z"/>
+      <path d="M546 170 562 171V218L549 261 522 289H506L532 260 541 224Z"/>
+    </g>
+  </g>
+  <g fill="#fff">
+    <!-- rayures du polo -->
+    <path d="M464 448 482 430V830H466ZM536 448 518 430V830H534Z"/>
+    <path d="M428 380 446 410 450 830H434ZM572 380 554 410 550 830H566Z"/>
+    <path d="M392 346 410 342 418 830H402ZM608 346 590 342 582 830H598Z"/>
+    <path d="M359 354 375 350 388 830H378L376 640ZM641 354 625 350 612 830H622L624 640Z"/>
+    <circle cx="500" cy="436" r="7"/><circle cx="500" cy="488" r="7"/>
+    <!-- poche -->
+    <path d="M532 456H620V556L576 582 532 556Z" fill="#111"/>
+    <path d="M541 470H611V478H541ZM541 487H611V495H541Z"/>
+    <!-- col noir -->
+    <path d="M448 322 500 386 466 422 412 334ZM552 322 500 386 534 422 588 334Z" fill="#111" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+    <use href="#bras-blanc" xlink:href="#bras-blanc"/>
+    <use href="#bras-blanc" xlink:href="#bras-blanc" transform="matrix(-1 0 0 1 1000 0)"/>
+  </g>
+  <g fill="#111" stroke="#fff" stroke-width="10" stroke-linejoin="round">
+    <use href="#main" xlink:href="#main"/>
+    <use href="#main" xlink:href="#main" transform="matrix(-1 0 0 1 1000 0)"/>
+  </g>
+</svg>

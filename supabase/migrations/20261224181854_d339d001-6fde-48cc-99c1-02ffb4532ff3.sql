@@ -1,0 +1,1 @@
+DELETE FROM public.textes WHERE cle IN ('panier.prix_change', 'panier.prix_ok', 'panier.voir_prix');

@@ -1,0 +1,26 @@
+.ba-zone {
+  position: fixed; left: 14px; right: 14px; z-index: 120;
+  top: calc(var(--haut-site, 60px) + 10px);
+  display: flex; justify-content: center; pointer-events: none;
+}
+.ba {
+  display: flex; align-items: center; gap: 9px; max-width: 100%;
+  padding: 8px 16px 8px 8px; border-radius: 999px;
+  background: var(--noir); color: var(--blanc); font-size: 14px; font-weight: 700; line-height: 1.25;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--noir) 20%, transparent);
+  animation: ba-entre .5s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.ba-sort { animation: ba-sort .3s ease-in both; }
+.ba svg { width: 24px; height: 24px; flex: none; }
+.ba circle { fill: var(--couleur-accent); }
+.ba path {
+  fill: none; stroke: var(--blanc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 16; stroke-dashoffset: 16; animation: ba-trait .3s .3s ease-out forwards;
+}
+@keyframes ba-entre { from { opacity: 0; transform: translateY(-24px) scale(.8); } }
+@keyframes ba-sort { to { opacity: 0; transform: translateY(-16px) scale(.92); } }
+@keyframes ba-trait { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ba, .ba-sort, .ba path { animation: none; }
+  .ba path { stroke-dashoffset: 0; }
+}

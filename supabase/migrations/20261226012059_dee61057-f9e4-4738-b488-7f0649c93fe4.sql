@@ -1,0 +1,1 @@
+ALTER FUNCTION public.categories_ordonner(uuid[]) SECURITY INVOKER;
