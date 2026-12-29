@@ -9,6 +9,7 @@ import {
   categorieParCode,
   facettesDe,
   filtrerCatalogue,
+  LANGUE_DEPART,
   pageDe,
   type Facettes,
   type FichePublique,
@@ -28,15 +29,24 @@ import {
 } from "@/lib/panier";
 
 /** Fiche d'un produit visible et encore en stock ; null s'il est caché, épuisé ou si la boutique est fermée. */
-export async function lireFiche(reference: string, langue:"fr"|"nl"|"en"="fr"): Promise<FichePublique | null> {
-  const { data, error } = await clientServeur().rpc("fiche_publique", { p_reference: reference });
-  if (error) throw new Error("Lecture du produit impossible");
-  const p = data?.[0];
+export async function lireFiche(reference: string, langue:"fr"|"nl"|"en"=LANGUE_DEPART): Promise<FichePublique | null> {
+  const client = clientServeur();
+  // Un seul aller-retour : la fiche publique et l'identité du produit partent ensemble.
+  const [lecture, lectureIdentite] = await Promise.all([
+    client.rpc("fiche_publique", { p_reference: reference }),
+    client
+      .from("produits")
+      .select("nom,modele,conseil_pointure_nl,conseil_pointure_en,marques(nom),categories(type_taille)")
+      .eq("reference", reference)
+      .maybeSingle(),
+  ]);
+  if (lecture.error) throw new Error("Lecture du produit impossible");
+  const p = lecture.data?.[0];
   if (!p) return null;
-  const {data:identite,error:erreurIdentite}=await clientServeur().from("produits").select("nom,modele,marques(nom),categories(type_taille)").eq("id",p.id).single();
-  if(erreurIdentite)throw new Error("Lecture du produit impossible");
+  const identite = lectureIdentite.data;
+  if (lectureIdentite.error || !identite) throw new Error("Lecture du produit impossible");
   let conseil=p.conseil||null;
-  if(langue!=="fr"){const {data:traduction,error:erreurTraduction}=await clientServeur().from("produits").select("conseil_pointure_nl,conseil_pointure_en").eq("id",p.id).maybeSingle();if(erreurTraduction)throw new Error("Lecture du conseil impossible");conseil=(langue==='nl'?traduction?.conseil_pointure_nl:traduction?.conseil_pointure_en)?.trim()||conseil;}
+  if(langue!=="fr")conseil=(langue==='nl'?identite.conseil_pointure_nl:identite.conseil_pointure_en)?.trim()||conseil;
   const quantites = p.quantites ?? [];
   return {
     id: p.id,

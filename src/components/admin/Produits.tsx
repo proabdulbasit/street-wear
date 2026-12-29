@@ -6,7 +6,7 @@ import {useLanguePanel} from "./langue-panel";
 import {a as traduirePanel} from "./langue-panel";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, Check, ListChecks, Plus, Search } from "lucide-react";
+import { Check, ListChecks, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,7 +16,6 @@ import {
   chargerCategories,
   chargerCompteurs,
   chargerProduits,
-  enregistrerOrdre,
   sans,
   type FiltreProduits,
   type LigneProduit,
@@ -155,12 +154,6 @@ useLanguePanel();
     onError: (e) => toast.error(message(e)),
   });
 
-  const ordre = useMutation({
-    mutationFn: (liste: LigneProduit[]) => enregistrerOrdre(liste),
-    onSuccess: () => void rafraichir(),
-    onError: (e) => toast.error(message(e)),
-  });
-
   function basculer(ligne: LigneProduit, visible: boolean) {
     const manque = manquePublication({
       nom: ligne.nom,
@@ -186,24 +179,6 @@ useLanguePanel();
   const parId = new Map(lignes.map((ligne) => [ligne.id, ligne]));
   const choisis = [...(coches?.values() ?? [])].map((ligne) => parId.get(ligne.id) ?? ligne);
 
-  function deplacer(index: number, sens: -1 | 1) {
-    const cible = index + sens;
-    if (cible < 0 || cible >= lignes.length) return;
-    const liste = [...lignes];
-    const [ligne] = liste.splice(index, 1);
-    if (!ligne) return;
-    liste.splice(cible, 0, ligne);
-    ordre.mutate(liste);
-  }
-
-  // L'ordre d'affichage se règle dans une catégorie, sans recherche ni autre filtre.
-  const ordreModifiable =
-    Boolean(recherche.cat) &&
-    !recherche.epuises &&
-    !recherche.bientot &&
-    !recherche.caches &&
-    mots === "" &&
-    coches === null;
   const nombre = (n: number | undefined) =>
     n === undefined ? null : (
       <span className="ml-2 font-mono text-xs opacity-80">
@@ -340,12 +315,6 @@ useLanguePanel();
           {nombre(compteurs.data?.caches)}
         </button>
       </div>
-      {!recherche.cat && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          
-          {traduirePanel("Pour changer l'ordre d'affichage, choisis une catégorie seule.")}
-        </p>
-      )}
 
       {produits.isPending ? (
         <p className="mt-6 text-muted-foreground" role="status">
@@ -363,7 +332,7 @@ useLanguePanel();
         </p>
       ) : (
         <ul className="mt-4 space-y-3" aria-label={traduirePanel("Liste des produits")}>
-          {lignes.map((ligne, index) => {
+          {lignes.map((ligne) => {
             const categorie = categories.data?.find((c) => c.id === ligne.categorie_id);
             const tailles = ligne.tailles;
             const etat = etatProduit(tailles, ligne.stocks, seuil);
@@ -438,30 +407,6 @@ useLanguePanel();
                   </span>
                   <span className="text-sm font-semibold underline underline-offset-4">{traduirePanel("Stock")}</span>
                 </button>
-                {ordreModifiable && (
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      disabled={index === 0 || ordre.isPending}
-                      onClick={() => deplacer(index, -1)}
-                      className="inline-flex min-h-11 h-auto flex-1 items-center justify-center gap-2 rounded-full border border-border text-sm font-medium disabled:opacity-40 whitespace-normal break-words"
-                    >
-                      <ArrowUp className="size-4" aria-hidden="true" />
-                      
-                      {traduirePanel("Monter")}<span className="sr-only"> {ligne.nom}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === lignes.length - 1 || ordre.isPending}
-                      onClick={() => deplacer(index, 1)}
-                      className="inline-flex min-h-11 h-auto flex-1 items-center justify-center gap-2 rounded-full border border-border text-sm font-medium disabled:opacity-40 whitespace-normal break-words"
-                    >
-                      <ArrowDown className="size-4" aria-hidden="true" />
-                      
-                      {traduirePanel("Descendre")}<span className="sr-only"> {ligne.nom}</span>
-                    </button>
-                  </div>
-                )}
               </li>
             );
           })}

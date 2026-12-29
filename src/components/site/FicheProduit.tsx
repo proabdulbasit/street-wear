@@ -3,8 +3,9 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { ImageOff, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import type { CarteCatalogue, FichePublique } from "@/lib/catalogue";
-import { requeteFiche } from "@/lib/catalogue-requetes";
+import type { FichePublique, LigneCatalogue } from "@/lib/catalogue";
+import { requeteCatalogue, requeteFiche } from "@/lib/catalogue-requetes";
+import { adressePhoto } from "@/lib/photos";
 import { ajouterAuPanier, quantiteDansPanier, resteAAjouter } from "@/lib/panier";
 import { PhotoProduit } from "@/components/PhotoProduit";
 import { formaterPrix } from "@/lib/produits";
@@ -17,22 +18,18 @@ import { notifAjout } from "./BulleAjout";
 
 const RELECTURE = 15_000;
 
-/** La carte déjà reçue par la liste ou la recherche : la fiche s'ouvre avec, sans attendre le serveur. */
-function carteEnMemoire(client: QueryClient, reference: string): CarteCatalogue | undefined {
-  for (const [, donnees] of client.getQueriesData<unknown>({ queryKey: ["catalogue"] })) {
-    if (typeof donnees !== "object" || donnees === null) continue;
-    const pages = (donnees as { pages?: { produits?: CarteCatalogue[] }[] }).pages;
-    const listes = pages
-      ? pages.map((page) => page.produits ?? [])
-      : [(donnees as { produits?: CarteCatalogue[] }).produits ?? []];
-    for (const liste of listes) {
-      const trouvee = Array.isArray(liste)
-        ? liste.find((p) => p.reference === reference)
-        : undefined;
-      if (trouvee) return trouvee;
-    }
-  }
-  return undefined;
+/** Le produit déjà reçu avec le catalogue : la fiche s'ouvre avec, sans attendre le serveur. */
+function carteEnMemoire(client: QueryClient, reference: string): LigneCatalogue | undefined {
+  return client.getQueryData(requeteCatalogue.queryKey)?.find((p) => p.reference === reference);
+}
+
+/** La photo de la carte, déjà à l'écran : elle sert de fond pendant que la grande se charge. */
+function photoDejaChargee(photo?: string): string {
+  if (!photo || typeof document === "undefined") return "";
+  const image = Array.from(document.querySelectorAll<HTMLImageElement>(".ct-photo img")).find(
+    (i) => i.complete && i.getAttribute("src") === adressePhoto(photo, 600),
+  );
+  return image?.currentSrc ?? "";
 }
 
 /** Sur mobile, un glissement vers le bas (quand le contenu est tout en haut) ferme la feuille. */
@@ -218,7 +215,7 @@ function Contenu({
   const categorie = fiche
     ? site.categories.find((c) => c.id === fiche.categorieId)
     : site.categories.find((c) => c.code === code);
-  const unique = categorie ? categorie.typeTaille === "unique" : (carte?.unique ?? false);
+  const unique = categorie?.typeTaille === "unique";
   const pointures = categorie?.typeTaille === "pointures";
   const taille = unique ? (fiche?.tailles[0]?.taille ?? null) : choisie;
   const disponible =
@@ -264,8 +261,9 @@ function Contenu({
   let action: (() => void) | undefined;
   if (vendu) premiereLigne = t("fiche.vendu");
   else if (!fiche)
+    // Le vrai stock n'est pas encore arrivé : le bouton montre déjà son texte, sans action.
     premiereLigne = t(
-      unique ? "fiche.ajouter" : pointures ? "fiche.choisis_pointure" : "fiche.choisis_taille",
+      unique || choisie ? "fiche.ajouter" : pointures ? "fiche.choisis_pointure" : "fiche.choisis_taille",
     );
   else if (!taille) {
     premiereLigne = t(pointures ? "fiche.choisis_pointure" : "fiche.choisis_taille");
@@ -305,7 +303,11 @@ function Contenu({
         : (fiche?.conseil ?? "");
   // La quantité apparaît seulement s'il reste plus d'une pièce à ajouter.
   const avecQuantite = fiche !== null && taille !== null && !vendu && reste > 1;
-  const nombreTailles = fiche?.tailles.length ?? 0;
+  // Avant la réponse du serveur, les tailles viennent du catalogue déjà chargé (sans quantité).
+  const taillesAffichees =
+    fiche?.tailles ??
+    carte?.toutesTailles?.map((x) => ({ taille: x, disponible: carte.tailles.includes(x) ? 1 : 0 }));
+  const nombreTailles = taillesAffichees?.length ?? 0;
 
   return (
     <>
@@ -328,7 +330,7 @@ function Contenu({
             {precision ? <span role="status"> · {precision}</span> : null}
           </p>
           {!unique && !disparu ? (
-            fiche ? (
+            taillesAffichees ? (
               <div
                 ref={zoneTailles}
                 role="group"
@@ -336,7 +338,7 @@ function Contenu({
                 className={cn("fp-tailles", rappel && "rappel")}
                 style={{ "--n": Math.min(5, Math.max(1, nombreTailles)) } as CSSProperties}
               >
-                {fiche.tailles.map((x) => {
+                {taillesAffichees.map((x) => {
                   const epuisee = x.disponible === 0;
                   return (
                     <button
@@ -422,6 +424,7 @@ function PhotosFiche({
   const rail = useRef<HTMLDivElement>(null);
   const [rang, setRang] = useState(0);
   const actuelle = Math.min(rang, Math.max(0, photos.length - 1));
+  const [apercu] = useState(() => photoDejaChargee(photos[0]));
 
   useEffect(() => {
     const r = rail.current;
@@ -456,6 +459,9 @@ function PhotosFiche({
           <div
             key={photo}
             className="fp-vue"
+            {...(n === 0 && apercu
+              ? { style: { backgroundImage: `url("${apercu}")`, backgroundSize: "cover", backgroundPosition: "center" } }
+              : {})}
           >
             <PhotoProduit photo={photo} sizes="(min-width: 800px) 480px, 100vw"
               className="size-full" alt={n === 0 ? nom : ""}

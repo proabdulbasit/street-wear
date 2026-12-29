@@ -6,6 +6,14 @@ export const MAX_RESULTATS_RECHERCHE = 24;
 export const LANGUES = ["fr", "nl", "en"] as const;
 export type Langue = (typeof LANGUES)[number];
 
+/** Langue montrée à un visiteur qui n'a encore rien choisi et que la base ne règle pas. */
+export const LANGUE_DEPART: Langue = "nl";
+
+/** Une valeur parmi les trois langues du site, sinon rien. */
+export function langueValide(v: unknown): Langue | null {
+  return v === "fr" || v === "nl" || v === "en" ? v : null;
+}
+
 /** Catégorie telle que le site client la reçoit. `code` sert dans l'adresse de la page. */
 export type CategoriePublique = {
   id: string;
@@ -38,6 +46,8 @@ export type LigneCatalogue = {
   /** Photo principale à montrer en entier (article sans fond) ; sinon elle remplit le cadre. */
   photoEntiere: boolean;
   tailles: string[];
+  /** Toutes les tailles proposées, en stock ou non ; jamais de quantité. */
+  toutesTailles?: string[];
   derniere: boolean;
 };
 
@@ -286,5 +296,5 @@ export function interpoler(texte: string, valeurs: Record<string, string | numbe
 /** Lit la langue retenue sur l'appareil dans l'en-tête des cookies. */
 export function langueDuCookie(cookies: string): Langue | null {
   const trouve = /(?:^|;\s*)langue=(fr|nl|en)(?:;|$)/.exec(cookies);
-  return trouve ? (trouve[1] as Langue) : null;
+  return langueValide(trouve?.[1]);
 }

@@ -85,6 +85,7 @@ Retour à l'accueil du panel|Terug naar het panel
 Enregistrer|Opslaan
 Enregistrement…|Opslaan…
 Réessayer|Opnieuw proberen
+Connexion au serveur impossible.|Verbinding met de server mislukt.
 Annuler|Annuleren
 Annuler l'ajout|Toevoegen annuleren
 Terminé|Klaar

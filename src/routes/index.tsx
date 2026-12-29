@@ -9,7 +9,7 @@ import { usePanier } from "@/components/site/panier-appareil";
 import { chargerAccueilSite } from "@/lib/accueil.functions";
 const Recherche=lazy(()=>import("@/components/site/Recherche").then(m=>({default:m.Recherche})));
 import { SiteClient } from "@/components/site/Site";
-import { requeteAccueil, requeteListe, requeteSite } from "@/lib/catalogue-requetes";
+import { requeteAccueil, requeteCatalogue, requeteSite } from "@/lib/catalogue-requetes";
 import { nombreDePieces } from "@/lib/panier-format";
 import { DESCRIPTION_SITE, MANIFEST_SITE, NOM_SITE } from "@/lib/marque";
 
@@ -79,7 +79,7 @@ function PageAccueil() {
   const router = useRouter();
   useEffect(() => {
     const id = window.setTimeout(() => {
-      void queryClient.prefetchInfiniteQuery(requeteListe({ cat: "", t: [], m: [] }));
+      void queryClient.prefetchQuery(requeteCatalogue);
       void router.preloadRoute({ to: "/catalogue" }).catch(() => {});
     }, 400);
     return () => window.clearTimeout(id);

@@ -34,6 +34,7 @@ const ONGLETS = [
 type Etat =
   | { phase: "verification" }
   | { phase: "connexion"; refus: boolean }
+  | { phase: "erreur" }
   | { phase: "admin"; email: string };
 
 export default function Panel(){
@@ -60,7 +61,9 @@ useLanguePanel();
       try {
         admin = (await demanderVerification()).admin;
       } catch {
-        admin = false;
+        // Coupure : la session reste intacte, rien n'est affiché tant que le serveur n'a pas répondu.
+        setEtat({ phase: "erreur" });
+        return;
       }
       if (!admin) {
         if (apresSaisie) noterEchec();
@@ -97,6 +100,24 @@ useLanguePanel();
     return (
       <div className="flex min-h-screen items-center justify-center bg-background" role="status">
         <div className="fixed right-3 top-3"><LanguesPanel/></div><span className="text-base text-muted-foreground">{traduirePanel("Chargement…")}</span>
+      </div>
+    );
+  }
+  if (etat.phase === "erreur") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center" role="alert">
+        <div className="fixed right-3 top-3"><LanguesPanel/></div>
+        <p className="text-base text-muted-foreground">{traduirePanel("Connexion au serveur impossible.")}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setEtat({ phase: "verification" });
+            void verifier(false);
+          }}
+          className="inline-flex h-12 items-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground"
+        >
+          {traduirePanel("Réessayer")}
+        </button>
       </div>
     );
   }

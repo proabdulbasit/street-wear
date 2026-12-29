@@ -84,8 +84,7 @@ export async function chargerProduits(
   if (mots) requete = requete.or(`nom.ilike.%${mots}%,reference.ilike.%${mots}%`);
   const debut = page * TAILLE_PAGE;
   const { data, error } = await requete
-    .order("ordre")
-    .order("cree_le")
+    .order("cree_le", { ascending: false })
     .order("id")
     .range(debut, debut + TAILLE_PAGE - 1);
   if (error) erreur("Les produits n'ont pas pu être chargés.");
@@ -247,17 +246,6 @@ export async function dupliquerProduit(id: string): Promise<string> {
     .single();
   if (copie.error) erreur("Ce produit n'a pas pu être dupliqué.");
   return copie.data.id;
-}
-
-/** Écrit l'ordre d'affichage d'une liste déjà triée : 1, 2, 3… */
-export async function enregistrerOrdre(lignes: { id: string; ordre: number }[]): Promise<void> {
-  const changements = lignes
-    .map((ligne, index) => ({ id: ligne.id, ordre: index + 1, ancien: ligne.ordre }))
-    .filter((ligne) => ligne.ordre !== ligne.ancien);
-  const resultats = await Promise.all(
-    changements.map((c) => supabase.from("produits").update({ ordre: c.ordre }).eq("id", c.id)),
-  );
-  if (resultats.some((r) => r.error)) erreur("L'ordre n'a pas pu être enregistré.");
 }
 
 /** Copie d'un objet sans certaines clés (les champs facultatifs ne reçoivent jamais « undefined »). */

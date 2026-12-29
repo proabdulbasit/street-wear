@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { arrêterCycles, reprendreCycles, réveillerCycles } from "./bulles-cycle";
+import { réveillerCycles } from "./bulles-cycle";
 import { cn } from "@/lib/utils";
 
 const PAUSE_APRES_GESTE = 8000;
@@ -29,7 +29,6 @@ export function CarrouselPromos({
   const piste = useRef<HTMLDivElement>(null);
   const pause = useRef(0);
   const dessus = useRef(false);
-  const finGeste=useRef(0);
   const indexCourant=useRef(0);
   const [courante, setCourante] = useState(0);
   const nombre = titres.length;
@@ -46,7 +45,6 @@ export function CarrouselPromos({
   };
   const geste = () => {
     pause.current = performance.now() + PAUSE_APRES_GESTE;
-    const elements=Array.from(piste.current?.children??[]) as HTMLElement[];arrêterCycles(elements);window.clearTimeout(finGeste.current);finGeste.current=window.setTimeout(()=>reprendreCycles(elements),150);
   };
 
   useEffect(() => {
@@ -76,8 +74,6 @@ export function CarrouselPromos({
     const gestes = ["touchstart", "touchmove", "wheel"] as const;
     const noter = () => geste();
     for (const type of gestes) p.addEventListener(type, noter, { passive: true });
-    const finir=()=>reprendreCycles(Array.from(p.children) as HTMLElement[]);
-    p.addEventListener("touchend",finir);p.addEventListener("touchcancel",finir);
 
     const focusClavier = () => {
       try {
@@ -95,11 +91,9 @@ export function CarrouselPromos({
 
     return () => {
       p.removeEventListener("bulle:phase",auCache);
-      window.clearTimeout(finGeste.current);
       taille.disconnect();
       p.removeEventListener("scroll", auDefilement);
       for (const type of gestes) p.removeEventListener(type, noter);
-      p.removeEventListener("touchend",finir);p.removeEventListener("touchcancel",finir);
     };
   }, [nombre]);
 

@@ -96,3 +96,9 @@
 - Vrai iPhone/Android : rendu des photos, tailles et éditeur Accueil ; réception réelle du message WhatsApp.
 
 Ne rien publier ni relier de domaine. Les titres (32 cartes et 32 fiches, quatre largeurs), liens des deux bulles et compteur anonyme ont leurs contrôles terminés ; visites de test supprimées.
+
+## Langue de départ passée au néerlandais — 29/12 11:03
+- Terminé : un visiteur sans choix voit d'abord la version néerlandaise ; FR et EN restent des clics dans l'en-tête ; un choix déjà fait garde la langue choisie.
+- La langue de départ se lit dans `apparence.langue_depart` (mis à jour en base), secours `LANGUE_DEPART` dans `src/lib/catalogue.ts` ; mêmes secours dans la fiche, le panier, les barres promo et la page racine.
+- Vérifié dans un navigateur neuf : `lang` = nl sur l'accueil et le catalogue, cookie `langue=nl`, boutons FR/NL/EN présents, clic sur FR puis rechargement = fr conservé.
+- Trois tests en échec hors de ce changement (dont `accueil-envoi-formulaire.test.tsx`) ; rien publié.

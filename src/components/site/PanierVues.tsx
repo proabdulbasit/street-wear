@@ -251,7 +251,7 @@ function ManqueLivraison({
   );
 }
 
-/** « Comment tu récupères ? » puis « À quel nom ? ». Champs de livraison partagés entre téléphone et ordinateur. */
+/** « Retrait ou livraison ? » puis « À quel nom ? ». Champs de livraison partagés entre téléphone et ordinateur. */
 export function Recuperation({
   modes,
   mode,

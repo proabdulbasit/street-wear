@@ -26,6 +26,4 @@ function vérifier(){
  if(!actifs&&minuteur){window.clearInterval(minuteur);minuteur=0;}
 }
 export function réveillerCycles(){vérifier();if(!minuteur&&[...cycles.values()].some(c=>c.horloge))minuteur=window.setInterval(vérifier,50);}
-export function arrêterCycles(elements:HTMLElement[]){for(const e of elements){const c=cycles.get(e);if(c){c.pause=true;arreter(c);}}réveillerCycles();}
-export function reprendreCycles(elements:HTMLElement[]){for(const e of elements){const c=cycles.get(e);if(c)c.pause=false;}réveillerCycles();}
 export function inscrireCycle(e:HTMLElement,promo:boolean){const c:Cycle={e,promo,horloge:null,animations:[],tour:0,date:0,delai:0,pause:false};cycles.set(e,c);réveillerCycles();return()=>{arreter(c);cycles.delete(e);réveillerCycles();};}

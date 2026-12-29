@@ -147,9 +147,9 @@ const SECOURS: Record<string, [fr: string, nl: string, en: string]> = {
   "panier.pack_rond": ["{nom} : choisir", "{nom}: kiezen", "{nom}: choose"],
   "panier.pack_rond_ok": ["{nom} : ajouté", "{nom}: toegevoegd", "{nom}: added"],
   "panier.recuperer": [
-    "Comment tu récupères ?",
-    "Hoe krijg je je bestelling?",
-    "How will you get it?",
+    "Retrait ou livraison ?",
+    "Afhalen of leveren?",
+    "Pickup or delivery?",
   ],
   "panier.prix_deja_meilleur": ["Ton prix est déjà meilleur", "Je prijs is al voordeliger", "Your price is already better"],
   "panier.code_postal": ["Code postal", "Postcode", "Postal code"],

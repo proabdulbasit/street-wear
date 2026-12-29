@@ -44,16 +44,23 @@ export function clientDeLaPersonne(jeton: string): SupabaseClient<Database> {
 
 /**
  * L'identifiant du compte, seulement si le jeton est valide pour le service de connexion ET si ce compte
- * est dans `admins` ; sinon null. La lecture de `admins` se fait avec les droits de la personne :
+ * est dans `admins` ; sinon null. Une coupure (service ou base injoignable) lève une erreur. La lecture de `admins` se fait avec les droits de la personne :
  * un non-admin n'y voit aucune ligne.
  */
 export async function idAdmin(jeton: string): Promise<string | null> {
   if (jeton.split(".").length !== 3) return null;
   const client = clientDeLaPersonne(jeton);
   const { data, error } = await client.auth.getUser(jeton);
-  if (error || !data.user) return null;
+  if (error) {
+    // Jeton refusé (4xx) : pas admin. Autre échec : coupure, à ne pas confondre avec un refus.
+    const statut = error.status;
+    if (typeof statut === "number" && statut >= 400 && statut < 500) return null;
+    throw new Error("Vérification du compte impossible");
+  }
+  if (!data.user) return null;
   const ligne = await client.from("admins").select("user_id").eq("user_id", data.user.id).maybeSingle();
-  return !ligne.error && ligne.data !== null ? data.user.id : null;
+  if (ligne.error) throw new Error("Vérification du compte impossible");
+  return ligne.data !== null ? data.user.id : null;
 }
 
 export async function estAdmin(jeton: string): Promise<boolean> {

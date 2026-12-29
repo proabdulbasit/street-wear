@@ -15,7 +15,8 @@ import {useEffect,useState} from "react";
 import type { ReactNode } from "react";
 
 import { DESCRIPTION_SITE, LIENS_ICONES, NOM_SITE } from "@/lib/marque";
-import { requeteSite } from "@/lib/catalogue-requetes";
+import { LANGUE_DEPART } from "@/lib/catalogue";
+import { requeteAccueil, requeteCatalogue, requeteSite } from "@/lib/catalogue-requetes";
 import { FermetureSite } from "@/components/site/FermetureSite";
 import { adressePhoto } from "@/lib/photos";
 import appCss from "../styles.css?url";
@@ -78,7 +79,15 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad:async({context,location})=>{if(location.pathname!=="/"&&!location.pathname.startsWith("/admin"))await context.queryClient.ensureQueryData(requeteSite);},
+  beforeLoad: async ({ context, location }) => {
+    if (location.pathname === "/" || location.pathname.startsWith("/admin")) return;
+    // Sur le serveur, les produits partent en même temps que les réglages du site.
+    if (typeof window === "undefined" && location.pathname === "/catalogue") {
+      void context.queryClient.prefetchQuery(requeteCatalogue);
+      void context.queryClient.prefetchQuery(requeteAccueil);
+    }
+    await context.queryClient.ensureQueryData(requeteSite);
+  },
   head: () => ({
     // Valeurs de secours neutres : le nom et la description réels viennent de la table apparence.
     // La consigne noindex est rendue par le serveur, donc présente dans le HTML reçu.
@@ -113,10 +122,10 @@ function RootShell({ children }: { children: ReactNode }) {
   // Le cache restauré donne la même langue au serveur et au premier rendu du navigateur.
   const router = useRouter();
   const site = router.options.context.queryClient.getQueryData<{ langue?: string;icone?:string|null }>(["site"]);
-  const amorce=`(()=>{try{const l=localStorage.getItem("langue-site");if((l==="fr"||l==="nl"||l==="en")&&l!==${JSON.stringify(site?.langue??"fr")}){const c=/(?:^|;\\s*)langue=(fr|nl|en)(?:;|$)/.exec(document.cookie);if(c?.[1]!==l){document.cookie="langue="+l+"; path=/; max-age=31536000; samesite=lax";if(/(?:^|;\\s*)langue=(fr|nl|en)(?:;|$)/.exec(document.cookie)?.[1]===l)location.reload();}}}catch{}})()`;
+  const amorce=`(()=>{try{const l=localStorage.getItem("langue-site");if((l==="fr"||l==="nl"||l==="en")&&l!==${JSON.stringify(site?.langue??LANGUE_DEPART)}){const c=/(?:^|;\\s*)langue=(fr|nl|en)(?:;|$)/.exec(document.cookie);if(c?.[1]!==l){document.cookie="langue="+l+"; path=/; max-age=31536000; samesite=lax";if(/(?:^|;\\s*)langue=(fr|nl|en)(?:;|$)/.exec(document.cookie)?.[1]===l)location.reload();}}}catch{}})()`;
   const client=["/","/catalogue","/panier","/confirmation"].includes(router.state.location.pathname);
   return (
-    <html lang={site?.langue ?? "fr"}>
+    <html lang={site?.langue ?? LANGUE_DEPART}>
       <head>
         {client&&<script dangerouslySetInnerHTML={{__html:amorce}}/>}
         <HeadContent />

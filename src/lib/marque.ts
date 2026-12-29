@@ -4,7 +4,7 @@ const VERSION = "?v=2";
 
 export const NOM_SITE = "StreetWear";
 export const NOM_PANEL = "StreetWear Admin";
-export const DESCRIPTION_SITE = "StreetWear, catalogue réservé à nos clients.";
+export const DESCRIPTION_SITE = "Ton style commence ici. | Jouw stijl begint hier.";
 
 /** Logo horizontal pour fond clair : 2114 × 816. */
 export const LOGO_SITE = {

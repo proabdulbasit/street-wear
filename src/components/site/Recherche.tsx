@@ -1,10 +1,10 @@
 import * as Dialogue from "@radix-ui/react-dialog";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { normaliser } from "@/lib/catalogue";
-import { requeteRecherche } from "@/lib/catalogue-requetes";
+import { MAX_RESULTATS_RECHERCHE, chercherCatalogue, normaliser, versCarte } from "@/lib/catalogue";
+import { requeteCatalogue } from "@/lib/catalogue-requetes";
 
 import { CarteEnAttente, CarteProduit } from "./CarteProduit";
 import { GRILLE } from "./Grille";
@@ -13,14 +13,14 @@ import { useEcranFixe } from "./useEcranFixe";
 import { useClavier } from "@/hooks/use-clavier";
 
 export function Recherche({ ouverte, surFermer }: { ouverte: boolean; surFermer: () => void }) {
-  const { t } = useSite();
+  const { site, t } = useSite();
   const [saisie, setSaisie] = useState("");
   const [recherche, setRecherche] = useState("");
   const zone = useRef<HTMLDivElement>(null);
   useEcranFixe(ouverte, zone);
   useClavier(ouverte, zone);
 
-  // Les résultats suivent la frappe, avec une courte pause pour ne pas appeler le serveur à chaque lettre.
+  // Les résultats suivent la frappe, avec une courte pause pour ne pas recalculer à chaque lettre.
   useEffect(() => {
     const propre = normaliser(saisie).slice(0, 60);
     const attente = window.setTimeout(() => setRecherche(propre), 180);
@@ -34,13 +34,15 @@ export function Recherche({ ouverte, surFermer }: { ouverte: boolean; surFermer:
     }
   }, [ouverte]);
 
-  const resultats = useQuery({
-    ...requeteRecherche(recherche),
-    enabled: ouverte && recherche !== "",
-    placeholderData: keepPreviousData,
-  });
-  const produits = recherche === "" ? [] : (resultats.data?.produits ?? []);
-  const enAttente = normaliser(saisie) !== "" && (recherche === "" || resultats.isPending);
+  const { data, isPending } = useQuery({ ...requeteCatalogue, enabled: ouverte });
+  const produits = useMemo(
+    () =>
+      chercherCatalogue(data ?? [], recherche)
+        .slice(0, MAX_RESULTATS_RECHERCHE)
+        .map((l) => versCarte(l, site.categories)),
+    [data, recherche, site.categories],
+  );
+  const enAttente = normaliser(saisie) !== "" && (recherche === "" || isPending);
 
   return (
     <Dialogue.Root open={ouverte} onOpenChange={(etat) => (etat ? undefined : surFermer())}>

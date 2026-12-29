@@ -1050,6 +1050,7 @@ export type Database = {
           rang: number
           reference: string
           tailles: string[]
+          toutes_tailles: string[]
         }[]
       }
       catalogue_public: {

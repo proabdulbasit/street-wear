@@ -1,14 +1,9 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
-import type { Filtres } from "@/lib/catalogue";
-import {
-  chargerSite,
-  chercherDansCatalogue,
-  facettesCatalogue,
-  listerCatalogue,
-} from "@/lib/catalogue.functions";
+import { chargerCatalogue, chargerSite } from "@/lib/catalogue.functions";
 
 import { chargerAccueil } from "@/lib/accueil.functions";
+import { LANGUE_DEPART } from "@/lib/catalogue";
 import type { DemandePanier } from "@/lib/panier";
 import { etatPanier, facettesChoix, ficheProduit, listerChoix } from "@/lib/panier.functions";
 
@@ -19,38 +14,15 @@ export const requeteSite = queryOptions({
     refetchOnMount: false,
 });
 
-export const requeteListe = (filtres: Filtres) =>
-  infiniteQueryOptions({
-    queryKey: ["catalogue", "liste", filtres.cat, filtres.t, filtres.m],
-    queryFn: async ({ pageParam }) => ({
-      ...(await listerCatalogue({ data: { ...filtres, page: pageParam } })),
-      categorie: filtres.cat,
-      filtree: filtres.t.length + filtres.m.length > 0,
-    }),
-    initialPageParam: 0,
-    getNextPageParam: (derniere) => derniere.suivante,
-    staleTime: 30_000,
-    refetchOnMount: true,
-  });
-
-export const requeteFacettes = (cat: string) =>
-  queryOptions({
-    queryKey: ["catalogue", "facettes", cat],
-    queryFn: () => facettesCatalogue({ data: { cat } }),
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-export const requeteRecherche = (q: string) =>
-  queryOptions({
-    queryKey: ["catalogue", "recherche", q],
-    queryFn: () => chercherDansCatalogue({ data: { q } }),
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
+/** Tout le catalogue public, une seule fois : catégories, filtres et recherche se calculent dessus. */
+export const requeteCatalogue = queryOptions({
+  queryKey: ["catalogue", "tout"],
+  queryFn: () => chargerCatalogue(),
+  staleTime: 30_000,
+});
 
 /** Fiche d'un produit : toujours relue à l'ouverture, pour voir le stock du moment. */
-export const requeteFiche = (reference: string,langue:"fr"|"nl"|"en"="fr") =>
+export const requeteFiche = (reference: string,langue:"fr"|"nl"|"en"=LANGUE_DEPART) =>
   queryOptions({
     queryKey: ["fiche", reference,langue],
     queryFn: () => ficheProduit({ data: { reference,langue } }),

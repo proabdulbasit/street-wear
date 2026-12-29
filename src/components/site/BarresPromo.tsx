@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { LANGUE_DEPART } from "@/lib/catalogue";
 import { phraseBarre, photoRond, texteBarre, type ReglagesBarre } from "@/lib/barres-panier";
 import type { Promo } from "@/lib/promos";
 import "./barres-promo.css";
@@ -20,7 +21,7 @@ function aide(promo: Promo, mots: Mots, prixMeilleur:string,t:Traduire,r:Reglage
   return phraseBarre(r,"ajouter",langue,articles,t("panier.promo.ajouter",{articles}));
 }
 
-export function BarresPromo({ promos, mots, onChoisir, prixMeilleur,t,reglages={},langue="fr",onEditer }: {
+export function BarresPromo({ promos, mots, onChoisir, prixMeilleur,t,reglages={},langue=LANGUE_DEPART,onEditer }: {
   reglages?: Record<string,ReglagesBarre>;
   langue?: "fr"|"nl"|"en";
   onEditer?: (id:string)=>void;

@@ -6,7 +6,9 @@ import {textesDeSecours} from "./textes-secours";
 import { CHEMIN_PHOTO_VALIDE } from "@/lib/photos";
 import { clientServeur } from "@/lib/backend.server";
 import {
+  LANGUE_DEPART,
   langueDuCookie,
+  langueValide,
   type CategoriePublique,
   type Langue,
   type LigneCatalogue,
@@ -91,6 +93,7 @@ export async function lireCatalogue(filtres?: {categorieId?: string; marques: st
         photo: photoOuRien(p.photo),
         photoEntiere: p.photo_entiere === true,
         tailles: p.tailles ?? [],
+        toutesTailles: p.toutes_tailles ?? [],
         derniere: p.derniere === true,
       });
     }
@@ -101,7 +104,6 @@ export async function lireCatalogue(filtres?: {categorieId?: string; marques: st
 /** Ce que toutes les pages client ont besoin de savoir : nom, couleurs, langue, catégories, textes. */
 export async function lireSite(cookies: string, choisie?:Langue): Promise<Site> {
   const client = clientServeur();
-  const langue=choisie??langueDuCookie(cookies)??"fr";
   const [apparence, fermeture, textes, categories, banderole] = await Promise.all([
     client
       .from("apparence")
@@ -120,6 +122,8 @@ export async function lireSite(cookies: string, choisie?:Langue): Promise<Site> 
   const a = apparence.data;
   const f = fermeture.data;
   const ouverte = f?.boutique_ouverte ?? true;
+  // Sans choix du visiteur : la langue de départ réglée dans la base, puis le secours du code.
+  const langue = choisie ?? langueDuCookie(cookies) ?? langueValide(a?.langue_depart) ?? LANGUE_DEPART;
   const actif=textesDeSecours(langue);
   for(const ligne of textes.data??[]){const valeur=langue==='nl'?ligne.nl:langue==='en'?ligne.en:ligne.fr;actif[ligne.cle]=valeur?.trim()||ligne.fr?.trim()||actif[ligne.cle]||'';}
   const couleur = (valeur: string | undefined, secours: string) =>

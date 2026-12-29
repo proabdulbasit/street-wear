@@ -1,7 +1,7 @@
 import {TexteSecours} from "@/components/site/TexteSecours";
-import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useCanGoBack, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Promos } from "@/components/site/Accueil";
 import { BarreCategories } from "@/components/site/BarreCategories";
@@ -13,10 +13,10 @@ import { usePanier } from "@/components/site/panier-appareil";
 import { RappelCatalogue } from "@/components/site/RappelCatalogue";
 import { Recherche } from "@/components/site/Recherche";
 import { SiteClient, useSite } from "@/components/site/Site";
-import { aDesFiltres, categorieParCode, filtresApplicables, type Filtres } from "@/lib/catalogue";
+import { aDesFiltres, categorieParCode, facettesDe, filtresApplicables, type Facettes, type Filtres } from "@/lib/catalogue";
 import { nombreDePieces } from "@/lib/panier";
 import { cn } from "@/lib/utils";
-import { requeteAccueil, requeteFacettes, requeteListe, requeteSite } from "@/lib/catalogue-requetes";
+import { requeteAccueil, requeteCatalogue, requeteSite } from "@/lib/catalogue-requetes";
 
 type RechercheCatalogue = { cat?: string; t?: string[]; m?: string[]; p?: string; pack?: string };
 
@@ -47,18 +47,11 @@ export const Route = createFileRoute("/catalogue")({
   },
   loaderDeps: () => ({}),
   shouldReload: false,
-  loader: async ({ context, location }) => {
-    const bruts:Record<string,unknown>=location.search;
-    const deps={cat:typeof bruts["cat"]==="string"?bruts["cat"]:"",t:listeDeTextes(bruts["t"],12),m:listeDeTextes(bruts["m"],40)};
+  loader: async ({ context }) => {
     const site = await context.queryClient.ensureQueryData(requeteSite);
-    const categorie = categorieParCode(site.categories, deps.cat);
-    const filtres: Filtres = { cat: categorie?.code ?? "", ...filtresApplicables(categorie, deps.t, deps.m) };
     await Promise.all([
       context.queryClient.ensureQueryData(requeteAccueil),
-      context.queryClient.ensureInfiniteQueryData({ ...requeteListe(filtres), revalidateIfStale: true }),
-      aDesFiltres(categorie)
-        ? context.queryClient.fetchQuery(requeteFacettes(filtres.cat))
-        : Promise.resolve(),
+      context.queryClient.ensureQueryData({ ...requeteCatalogue, revalidateIfStale: true }),
     ]);
     return { nom: site.nom, description: site.description };
   },
@@ -138,7 +131,8 @@ function Catalogue() {
   const { t: tailles, m: modeles } = filtresApplicables(categorie, recherche.t ?? [], recherche.m ?? []);
   const filtres: Filtres = { cat: categorie?.code ?? "", t: tailles, m: modeles };
   const avecFiltres = aDesFiltres(categorie);
-  const {data:facettesActives}=useQuery({...requeteFacettes(filtres.cat),enabled:avecFiltres});
+  const { data: lignes } = useSuspenseQuery(requeteCatalogue);
+  const facettesActives = useMemo(() => categorie ? facettesDe(lignes, categorie) : undefined, [lignes, categorie]);
   useEffect(()=>{if(!facettesActives||!recherche.m?.length)return;const disponibles=new Set(facettesActives.modeles);const gardees=recherche.m.filter(m=>disponibles.has(m));if(gardees.length!==recherche.m.length)void navigate({to:".",replace:true,resetScroll:false,search:prev=>{const {m:_m,...reste}=prev;return {...reste,...(gardees.length?{m:gardees}:{})};}});},[facettesActives,recherche.m,navigate]);
 
   const appliquer = (t: string[], m: string[]) => {
@@ -217,11 +211,12 @@ function Catalogue() {
         ) : null}
       </main>
 
-      {categorie && avecFiltres ? (
+      {categorie && avecFiltres && facettesActives ? (
         <FiltresCategorie
           ouverte={filtresOuverts}
           surFermer={() => setFiltresOuverts(false)}
           code={categorie.code}
+          facettes={facettesActives}
           tailles={tailles}
           modeles={modeles}
           surValider={(t, m) => {
@@ -246,6 +241,7 @@ function FiltresCategorie({
   ...reste
 }: {
   code: string;
+  facettes: Facettes;
   ouverte: boolean;
   surFermer: () => void;
   tailles: string[];
@@ -253,8 +249,7 @@ function FiltresCategorie({
   surValider: (tailles: string[], modeles: string[]) => void;
 }) {
   const { site } = useSite();
-  const { data: facettes } = useQuery({...requeteFacettes(code),placeholderData:keepPreviousData});
   const categorie = categorieParCode(site.categories, code);
-  if (!categorie || !facettes) return null;
-  return <FeuilleFiltres {...reste} categorie={categorie} facettes={facettes} />;
+  if (!categorie) return null;
+  return <FeuilleFiltres {...reste} categorie={categorie} />;
 }
